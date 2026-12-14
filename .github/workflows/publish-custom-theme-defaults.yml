@@ -39,15 +39,19 @@ jobs:
           chmod +x "$RUNNER_TEMP/reseam"
           "$RUNNER_TEMP/reseam" --version
 
-      - name: Inspect available release commands
+      - name: Publish versioned bundle and patches.json
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          "$RUNNER_TEMP/reseam" --help || true
-          "$RUNNER_TEMP/reseam" release --help || true
-          "$RUNNER_TEMP/reseam" publish --help || true
-
-      - name: Stop after CLI inspection
-        run: |
-          echo "Diagnostic run only; no release was created."
-          exit 1
-
+          if gh release view v1.0.0-dev.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release v1.0.0-dev.1 already exists; refusing to overwrite it."
+            exit 1
+          fi
+          "$RUNNER_TEMP/reseam" release patches \
+            dist/custom-theme-defaults.reseam \
+            --tag v1.0.0-dev.1 \
+            --to forge \
+            --notes <(printf '%s\n' "Initial versioned release of Custom Theme Defaults. The signed bundle is copied unchanged from the Files release.")
+          
 # The Files release remains the immutable source for the signed bundle.
