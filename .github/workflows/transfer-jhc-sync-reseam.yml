@@ -1,0 +1,25 @@
+name: Transfer jhc-sync-reseam
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch source branch with full history
+        env:
+          SOURCE_REPO: TidalMist/morphe-reseam-nonroot-apks-test
+        run: |
+          git init source
+          cd source
+          git remote add origin "https://github.com/${SOURCE_REPO}.git"
+          git fetch --no-tags origin refs/heads/jhc-sync-reseam
+          git checkout -B jhc-sync-reseam FETCH_HEAD
+          git remote add destination "https://x-access-token:${GITHUB_TOKEN}@github.com/TidalMist/test-patch.git"
+          git push destination HEAD:refs/heads/jhc-sync-reseam
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
