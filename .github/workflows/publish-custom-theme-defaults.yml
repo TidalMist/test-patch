@@ -66,3 +66,5 @@ jobs:
             --title "Custom Theme Defaults v1.0.0-dev.1" \
             --notes "Versioned Reseam release. The signed bundle is copied unchanged from the Files release; patches.json is generated from that bundle." \
             --prerelease
+
+# The Files release remains the immutable source for the signed bundle.
