@@ -1,4 +1,4 @@
-name: Build Custom Theme Defaults
+name: Build and publish Custom Theme Defaults
 
 on:
   workflow_dispatch:
@@ -7,11 +7,11 @@ on:
       - ".github/workflows/build-custom-theme-defaults.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Build Reseam bundle
+    name: Build and publish Reseam bundle
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -57,13 +57,25 @@ jobs:
           chmod +x "$RUNNER_TEMP/reseam"
           "$RUNNER_TEMP/reseam" --version
 
-      - name: Generate signing key and build bundle
+      - name: Restore persistent signing key
+        env:
+          RESEAM_BUNDLE_KEY_SECRET: ${{ secrets.RESEAM_BUNDLE_KEY }}
+        run: |
+          if [ -z "$RESEAM_BUNDLE_KEY_SECRET" ]; then
+            echo "::error::Repository Actions secret RESEAM_BUNDLE_KEY is missing."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$RESEAM_BUNDLE_KEY_SECRET" > "$RUNNER_TEMP/bundle-signing.key"
+          test -s "$RUNNER_TEMP/bundle-signing.key"
+          echo "Signing key loaded from repository Actions secret."
+
+      - name: Build versioned bundle
         working-directory: custom-theme-defaults
         env:
-          RESEAM_BIN: ${{ runner.temp }}/reseam
           RESEAM_BUNDLE_KEY: ${{ runner.temp }}/bundle-signing.key
+          RESEAM_RELEASE_VERSION: v1.0.0-dev.1
         run: |
-          "$RESEAM_BIN" bundle keygen --out "$RESEAM_BUNDLE_KEY"
           gradle --no-daemon bundle
           test -s build/reseam/custom-theme-defaults.reseam
           python3 - <<'PY'
@@ -75,10 +87,11 @@ jobs:
               public_key = archive.read("manifest.pubkey").hex()
           if len(public_key) != 64:
               raise SystemExit(f"Unexpected Ed25519 public key length: {len(public_key)} hex chars")
-          Path("build/reseam/custom-theme-defaults.pubkey").write_text(public_key + "\n", encoding="ascii")
+          Path("build/reseam/custom-theme-defaults.pubkey").write_text(public_key + "\\n", encoding="ascii")
           PY
+          "$RUNNER_TEMP/reseam" bundle list build/reseam/custom-theme-defaults.reseam
 
-      - name: Prepare artifact
+      - name: Prepare release files
         working-directory: custom-theme-defaults
         run: |
           mkdir -p dist
@@ -87,10 +100,21 @@ jobs:
           cp README.md dist/
           sha256sum dist/* > dist/SHA256SUMS.txt
 
-      - name: Upload Reseam bundle
+      - name: Publish versioned release and patches index
+        working-directory: custom-theme-defaults
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/reseam" release patches \
+            --tag v1.0.0-dev.1 \
+            --to forge \
+            --notes "Custom Theme Defaults v1.0.0-dev.1. Sets Anddea YouTube dark and light theme defaults to Custom." \
+            build/reseam/custom-theme-defaults.reseam
+
+      - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: custom-theme-defaults
+          name: custom-theme-defaults-v1.0.0-dev.1
           path: custom-theme-defaults/dist/
           if-no-files-found: error
           retention-days: 30
