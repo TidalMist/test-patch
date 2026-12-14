@@ -2,9 +2,6 @@ name: Build and publish Custom Theme Defaults
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/build-custom-theme-defaults.yml"
 
 permissions:
   contents: write
