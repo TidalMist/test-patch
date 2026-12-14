@@ -39,32 +39,15 @@ jobs:
           chmod +x "$RUNNER_TEMP/reseam"
           "$RUNNER_TEMP/reseam" --version
 
-      - name: Generate patches.json from the existing signed bundle
+      - name: Inspect available release commands
         run: |
-          "$RUNNER_TEMP/reseam" publish patches \
-            dist/custom-theme-defaults.reseam \
-            --version v1.0.0-dev.1 \
-            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.0.0-dev.1/custom-theme-defaults.reseam" \
-            --description "Initial versioned release of Custom Theme Defaults." \
-            --prerelease \
-            --out dist/patches.json
-          test -s dist/patches.json
-          cat dist/patches.json
+          "$RUNNER_TEMP/reseam" --help || true
+          "$RUNNER_TEMP/reseam" release --help || true
+          "$RUNNER_TEMP/reseam" publish --help || true
 
-      - name: Create versioned prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Stop after CLI inspection
         run: |
-          if gh release view v1.0.0-dev.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release v1.0.0-dev.1 already exists; refusing to overwrite it."
-            exit 1
-          fi
-          gh release create v1.0.0-dev.1 \
-            dist/custom-theme-defaults.reseam \
-            dist/patches.json \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Custom Theme Defaults v1.0.0-dev.1" \
-            --notes "Versioned Reseam release. The signed bundle is copied unchanged from the Files release; patches.json is generated from that bundle." \
-            --prerelease
+          echo "Diagnostic run only; no release was created."
+          exit 1
 
 # The Files release remains the immutable source for the signed bundle.
