@@ -1,0 +1,27 @@
+name: Inspect Custom Theme Defaults source
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-custom-theme-source.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source
+          gh release download Files --repo "$GITHUB_REPOSITORY" --pattern "custom-theme-defaults-source.zip" --dir source
+          unzip -Z1 source/custom-theme-defaults-source.zip | head -250
+          unzip -q source/custom-theme-defaults-source.zip -d source/unpacked
+          find source/unpacked -maxdepth 3 -type f | sort | head -250
+          for f in $(find source/unpacked -maxdepth 4 -type f \( -name README.md -o -name build.gradle -o -name build.gradle.kts -o -name settings.gradle -o -name settings.gradle.kts -o -name gradlew \)); do
+            echo "===== $f ====="
+            sed -n '1,240p' "$f"
+          done
