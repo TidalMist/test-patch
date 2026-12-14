@@ -29,10 +29,12 @@ jobs:
       - name: Install Android platform
         run: sdkmanager "platforms;android-36"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.8.0"
+      - name: Install Gradle 9.8.0
+        run: |
+          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-9.8.0-bin.zip --output "$RUNNER_TEMP/gradle.zip"
+          echo "bafd5ce9cfaea0fbccfdc8439a1ac42fbd4cd9c89dc9a988228d8a2639a58e6c  $RUNNER_TEMP/gradle.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.8.0/bin" >> "$GITHUB_PATH"
 
       - name: Download patch project from the Files release
         env:
@@ -59,7 +61,6 @@ jobs:
         env:
           RESEAM_BIN: ${{ runner.temp }}/reseam
           RESEAM_BUNDLE_KEY: ${{ runner.temp }}/bundle-signing.key
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           "$RESEAM_BIN" bundle keygen --out "$RESEAM_BUNDLE_KEY"
           gradle --no-daemon bundle
@@ -73,7 +74,7 @@ jobs:
               public_key = archive.read("manifest.pubkey").hex()
           if len(public_key) != 64:
               raise SystemExit(f"Unexpected Ed25519 public key length: {len(public_key)} hex chars")
-          Path("build/reseam/custom-theme-defaults.pubkey").write_text(public_key + "\\n", encoding="ascii")
+          Path("build/reseam/custom-theme-defaults.pubkey").write_text(public_key + "\n", encoding="ascii")
           PY
 
       - name: Prepare artifact
