@@ -2,16 +2,12 @@ name: Transfer jhc-sync-reseam
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: write
 
 jobs:
   transfer:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[transfer-now]')
     runs-on: ubuntu-latest
     steps:
       - name: Fetch source branch and push it to a separate target branch
