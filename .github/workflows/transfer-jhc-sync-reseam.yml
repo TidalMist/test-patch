@@ -10,10 +10,12 @@ jobs:
   transfer:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch source branch with full history
+      - name: Fetch source branch with full history and push to target
         env:
           SOURCE_REPO: TidalMist/morphe-reseam-nonroot-apks-test
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           git init source
           cd source
           git remote add origin "https://github.com/${SOURCE_REPO}.git"
@@ -21,5 +23,3 @@ jobs:
           git checkout -B jhc-sync-reseam FETCH_HEAD
           git remote add destination "https://x-access-token:${GITHUB_TOKEN}@github.com/TidalMist/test-patch.git"
           git push destination HEAD:refs/heads/jhc-sync-reseam
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
