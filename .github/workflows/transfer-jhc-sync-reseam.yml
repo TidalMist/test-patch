@@ -1,24 +1,35 @@
-name: Transfer jhc-sync-reseam
+name: Sync jhc-sync-reseam
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: sync-jhc-sync-reseam
+  cancel-in-progress: false
 
 jobs:
-  transfer:
+  sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch source branch and push it to a separate target branch
+      - name: Mirror source branch to target branch
         env:
           SOURCE_REPO: TidalMist/morphe-reseam-nonroot-apks-test
           SOURCE_BRANCH: jhc-sync-reseam
           TARGET_REPO: TidalMist/test-patch
           TARGET_BRANCH: jhc-sync-reseam
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRANSFER_TOKEN: ${{ secrets.TRANSFER_TOKEN }}
         run: |
           set -euo pipefail
+
+          if [ -z "${TRANSFER_TOKEN}" ]; then
+            echo "::error::Add the TRANSFER_TOKEN Actions secret before running this workflow."
+            exit 1
+          fi
 
           git init source
           cd source
@@ -28,12 +39,14 @@ jobs:
           git checkout --detach "$SOURCE_SHA"
 
           for key in ks-p12.keystore ks.jhc.pk8 ks.jhc.x509.pem ks.keystore; do
-            test -s "$key" || { echo "Missing signing key file: $key"; exit 1; }
+            test -s "$key" || { echo "::error::Missing signing key file: $key"; exit 1; }
           done
 
-          git remote add destination "https://x-access-token:${GITHUB_TOKEN}@github.com/${TARGET_REPO}.git"
+          git remote add destination "https://x-access-token:${TRANSFER_TOKEN}@github.com/${TARGET_REPO}.git"
           git push --force destination "HEAD:refs/heads/${TARGET_BRANCH}"
 
-          git ls-remote destination "refs/heads/${TARGET_BRANCH}" | grep -q "$SOURCE_SHA"
-          echo "Transferred source commit $SOURCE_SHA to ${TARGET_REPO}:${TARGET_BRANCH}"
-          echo "Signing key files verified and included in the transferred Git tree."
+          TARGET_SHA="$(git ls-remote destination "refs/heads/${TARGET_BRANCH}" | awk '{print $1}')"
+          test "$TARGET_SHA" = "$SOURCE_SHA"
+          echo "Mirror complete: ${SOURCE_REPO}:${SOURCE_BRANCH} @ ${SOURCE_SHA}"
+          echo "Target: ${TARGET_REPO}:${TARGET_BRANCH} @ ${TARGET_SHA}"
+          echo "All four signing key files are present in the mirrored tree."
