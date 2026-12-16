@@ -94,7 +94,7 @@ jobs:
         run: |
           mkdir -p dist
           cp build/reseam/custom-theme-defaults.reseam dist/
-          printf '%s\\n' "${{ steps.signing.outputs.public_key }}" > dist/custom-theme-defaults.pubkey
+          printf '%s\n' "${{ steps.signing.outputs.public_key }}" > dist/custom-theme-defaults.pubkey
           cp README.md dist/
           sha256sum dist/* > dist/SHA256SUMS.txt
 
